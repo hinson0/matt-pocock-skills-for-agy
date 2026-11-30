@@ -1,0 +1,48 @@
+name: Sync Upstream Skills
+
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout plugin repo
+        uses: actions/checkout@v4
+
+      - name: Checkout upstream mattpocock/skills
+        uses: actions/checkout@v4
+        with:
+          repository: mattpocock/skills
+          path: _upstream
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run sync script
+        run: node scripts/sync.mjs --upstream-dir _upstream
+
+      - name: Remove temporary upstream checkout
+        if: always()
+        run: rm -rf _upstream
+
+      - name: Commit and push if changed
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          VERSION=$(node -e "console.log(JSON.parse(require('fs').readFileSync('plugin.json', 'utf8')).version)")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "chore(sync): update skills to v${VERSION}"
+          git push

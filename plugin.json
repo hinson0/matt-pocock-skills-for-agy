@@ -1,0 +1,17 @@
+{
+  "name": "matt-pocock-skills-for-agy",
+  "displayName": "Matt Pocock Skills",
+  "version": "1.0.0",
+  "description": "Auto-synced Antigravity plugin packaging promoted engineering and productivity skills from mattpocock/skills.",
+  "author": {
+    "name": "hinson0",
+    "url": "https://github.com/hinson0"
+  },
+  "homepage": "https://github.com/hinson0/matt-pocock-skills-for-agy",
+  "repository": "https://github.com/hinson0/matt-pocock-skills-for-agy",
+  "suggestedPrompts": [
+    "Run /setup-matt-pocock-skills to configure this repository for Matt Pocock's engineering skills",
+    "Use grill-with-docs to interview me about this feature design and build a shared glossary",
+    "Build this feature test-first using the tdd skill and review it with code-review"
+  ]
+}
