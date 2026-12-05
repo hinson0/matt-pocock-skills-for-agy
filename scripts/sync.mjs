@@ -267,15 +267,6 @@ function resolveSafeUpstreamSkillPath(upstreamRoot, rawEntry) {
   return { resolved, relPosix: rel.split(path.sep).join('/') };
 }
 
-function bumpPatchVersion(version) {
-  const match = String(version ?? '').trim().match(/^(\d+)\.(\d+)\.(\d+)(.*)$/);
-  if (!match) {
-    throw new Error(`Invalid semver version in plugin.json: ${String(version)}`);
-  }
-  const [, major, minor, patch, suffix] = match;
-  return `${major}.${minor}.${Number(patch) + 1}${suffix}`;
-}
-
 function escapeMarkdownTableCell(text) {
   return String(text ?? '')
     .replace(/\r?\n+/g, ' ')
@@ -348,6 +339,10 @@ function main() {
     }
 
     const upstreamManifest = JSON.parse(fs.readFileSync(upstreamManifestPath, 'utf8'));
+    const upstreamVersion = upstreamManifest.version;
+    if (typeof upstreamVersion !== 'string' || !/^\d+\.\d+\.\d+$/.test(upstreamVersion)) {
+      throw new Error(`Invalid version in upstream plugin.json: ${String(upstreamVersion)}`);
+    }
     if (!Array.isArray(upstreamManifest.skills) || upstreamManifest.skills.length === 0) {
       throw new Error('Upstream .claude-plugin/plugin.json contains no skills array');
     }
@@ -409,12 +404,13 @@ function main() {
     const targetLicense = path.join(REPO_ROOT, 'LICENSE');
     const syncStatePath = path.join(REPO_ROOT, 'scripts', 'sync-state.json');
 
-    const prevSkillsExisted =
-      fs.existsSync(targetSkillsDir) && fs.readdirSync(targetSkillsDir).length > 0;
+    const pluginJsonPath = path.join(REPO_ROOT, 'plugin.json');
+    const pluginJson = JSON.parse(fs.readFileSync(pluginJsonPath, 'utf8'));
+    const versionChanged = !options.noBump && pluginJson.version !== upstreamVersion;
     const prevFingerprint = computeContentFingerprint(targetSkillsDir, targetLicense);
     const nextFingerprint = computeContentFingerprint(stagedSkillsDir, stagedLicense);
 
-    if (prevFingerprint === nextFingerprint && fs.existsSync(syncStatePath)) {
+    if (!versionChanged && prevFingerprint === nextFingerprint && fs.existsSync(syncStatePath)) {
       console.log('No changes detected.');
       return;
     }
@@ -453,15 +449,14 @@ function main() {
       fs.copyFileSync(stagedLicense, targetLicense);
     }
 
-    const pluginJsonPath = path.join(REPO_ROOT, 'plugin.json');
-    const pluginJson = JSON.parse(fs.readFileSync(pluginJsonPath, 'utf8'));
-    if (!options.noBump && prevSkillsExisted) {
-      pluginJson.version = bumpPatchVersion(pluginJson.version);
+    if (versionChanged) {
+      pluginJson.version = upstreamVersion;
       fs.writeFileSync(pluginJsonPath, `${JSON.stringify(pluginJson, null, 2)}\n`, 'utf8');
     }
 
     const syncState = {
       upstreamRepo: UPSTREAM_HOMEPAGE,
+      upstreamVersion,
       upstreamCommit: getGitHeadCommit(upstreamRoot),
       skillCount: skillsMetadata.length,
       skills: skillsMetadata,

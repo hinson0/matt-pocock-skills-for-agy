@@ -39,7 +39,7 @@ A GitHub Actions workflow (`.github/workflows/sync.yml`) runs daily at `02:00 UT
 
 1. Checks out `mattpocock/skills` and reads `.claude-plugin/plugin.json` to take only promoted production skills (skipping `in-progress`, `personal`, and `misc` drafts).
 2. Flattens them into `skills/<skill-name>/` and validates each `SKILL.md` frontmatter (`name` and `description`) for Antigravity compatibility.
-3. If the synced files changed, increments the patch version in `plugin.json`, updates the table below, and pushes directly to `main`.
+3. Copies the upstream manifest version into `plugin.json`, records the upstream version and commit in `scripts/sync-state.json`, and updates the table below. The workflow pushes changes directly to `main`. The upstream `main` branch can change skill content between version bumps.
 
 ## Included Skills
 
